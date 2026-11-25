@@ -6,8 +6,6 @@ For detailed information about its features, configuration, and usage, see the [
 
 ## Development and Collaboration
 
-## Development and Collaboration
-
 The Beacon Template UI has been developed by the [**European Genome-phenome Archive (EGA)**](https://ega-archive.org/) team at the [**Centre for Genomic Regulation (CRG)**](https://www.crg.eu/), building on the framework developed in collaboration with the [**Barcelona Supercomputing Center (BSC)**](https://www.bsc.es/).
 
 ## UI Deployment
