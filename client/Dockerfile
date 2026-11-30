@@ -16,7 +16,7 @@
     COPY public ./public
     COPY src ./src
     # COPY backend ./backend
-    # COPY backend/.env ./backend
+    COPY public/.env .env
     
     RUN yarn config set network-timeout 600000 -g \
     && yarn install --frozen-lockfile
