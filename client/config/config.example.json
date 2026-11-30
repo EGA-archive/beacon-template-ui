@@ -94,7 +94,6 @@
 
     "auth": {
       "oidc": {
-        "clientId": "a5e08da0-9e30-45c4-b4c4-4c45ab8262c6",
         "authority": "https://login.aai.lifescience-ri.eu/oidc",
         "redirectUri": "http://localhost:3000",
         "autoSignIn": false,

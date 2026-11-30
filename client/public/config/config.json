@@ -1,6 +1,6 @@
 {
   "beaconType": "networkBeacon",
-  "apiUrl": "https://impact-beacon-network-backend-demo.ega-archive.org/beacon-network/v2.0.0",
+  "apiUrl": "https://beacons.impact-data.bsc.es/beacon-network/v2.0.0",
   "assemblyId": ["GRCh38", "GRCh37", "NCBI36"],
   "variantType": ["SNP", "DEL", "DUP", "INV", "INS", "CNV", "BND"],
   "enableZeroBasedQueryInput": false,
@@ -90,13 +90,11 @@
       ]
     },
 
-    "showLogin": false,
-
+    "showLogin": true,
     "auth": {
       "oidc": {
-        "clientId": "a5e08da0-9e30-45c4-b4c4-4c45ab8262c6",
-        "authority": "https://login.aai.lifescience-ri.eu/oidc",
-        "redirectUri": "http://localhost:3000",
+        "authority": "https://auth.impact-data.bsc.es/realms/impact-data",
+        "redirectUri": "http://localhost:3000/",
         "autoSignIn": false,
         "automaticSilentRenew": true,
         "scope": "openid profile email ga4gh_passport_v1 offline_access"

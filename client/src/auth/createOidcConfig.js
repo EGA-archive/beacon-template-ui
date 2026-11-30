@@ -36,9 +36,13 @@ export function createOidcConfig(config) {
     );
   }
 
-  if (!oidc.clientId) {
+  // Client credentials come from the .env file, not from config.json.
+  const clientId = process.env.REACT_APP_OIDC_CLIENT_ID;
+  const clientSecret = process.env.REACT_APP_OIDC_CLIENT_SECRET;
+
+  if (!clientId) {
     throw new Error(
-      "Login is enabled but auth.oidc.clientId is missing in config.json."
+      "Login is enabled but REACT_APP_OIDC_CLIENT_ID is missing in .env."
     );
   }
 
@@ -58,7 +62,9 @@ export function createOidcConfig(config) {
   return {
     // Required connection settings.
     authority: oidc.authority,
-    clientId: oidc.clientId,
+    clientId,
+    // Only sent when set; public (PKCE) clients don't need a secret.
+    ...(clientSecret ? { clientSecret } : {}),
     redirectUri: oidc.redirectUri,
 
     // Keep automatic login disabled unless explicitly enabled.

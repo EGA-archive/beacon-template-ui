@@ -177,16 +177,12 @@ const DEFAULT_OIDC_SCOPE =
  * OpenID Connect Discovery:
  * https://openid.net/specs/openid-connect-discovery-1_0.html
  *
- * When login is enabled, authority, clientId and redirectUri are required.
+ * When login is enabled, authority and redirectUri are required.
+ * The client ID and secret are read from .env (REACT_APP_OIDC_CLIENT_ID / REACT_APP_OIDC_CLIENT_SECRET).
  *
  * Other supported settings are optional and can be configured by deployers when needed.
  */
 const oidcSchema = Joi.object({
-  /**
-   * Client identifier registered with the OIDC provider.
-   */
-  clientId: nonEmptyString.optional(),
-
   /**
    * OIDC provider / issuer URL.
    * OpenID Connect requires the issuer to use HTTPS.
@@ -276,9 +272,8 @@ const authSchema = Joi.object({
 });
 
 const requiredAuthSchema = authSchema
-  .fork(
-    ["oidc", "oidc.clientId", "oidc.authority", "oidc.redirectUri"],
-    (field) => field.required()
+  .fork(["oidc", "oidc.authority", "oidc.redirectUri"], (field) =>
+    field.required()
   )
   .required();
 
@@ -700,7 +695,7 @@ const schema = Joi.object({
     /**
      * Authentication.
      * Login is disabled by default.
-     * When enabled, auth.oidc, clientId, authority and redirectUri are required.
+     * When enabled, auth.oidc, authority and redirectUri are required (client ID comes from .env).
      */
     showLogin: Joi.boolean().default(false).messages({
       "boolean.base": "showLogin must be either true or false",
