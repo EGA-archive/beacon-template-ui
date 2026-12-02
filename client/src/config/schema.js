@@ -177,7 +177,8 @@ const DEFAULT_OIDC_SCOPE =
  * OpenID Connect Discovery:
  * https://openid.net/specs/openid-connect-discovery-1_0.html
  *
- * When login is enabled, authority, clientId and redirectUri are required.
+ * When login is enabled, authority and redirectUri are required.
+ * The client ID and secret are read from .env (REACT_APP_OIDC_CLIENT_ID / REACT_APP_OIDC_CLIENT_SECRET).
  *
  * Other supported settings are optional and can be configured by deployers when needed.
  */
@@ -277,7 +278,7 @@ const authSchema = Joi.object({
 
 const requiredAuthSchema = authSchema
   .fork(
-    ["oidc", "oidc.clientId", "oidc.authority", "oidc.redirectUri"],
+    ["oidc", "oidc.authority", "oidc.redirectUri"],
     (field) => field.required()
   )
   .required();
@@ -533,12 +534,14 @@ const schema = Joi.object({
     .default(["SNP", "DEL", "DUP", "INV", "INS", "CNV", "BND"]),
 
   /**
-   * Defines whether genomic query coordinates are 0-based.
-   * Optional. Defaults to true.
+   * Defines whether users enter genomic query coordinates as 0-based.
+   * When false, coordinates are entered as 1-based and converted to
+   * 0-based before being sent to the Beacon backend.
+   * Optional. Defaults to false (1-based input).
    * When provided, the value must be either true or false.
    */
-  queryCoordinatesAre0Based: Joi.boolean().default(true).messages({
-    "boolean.base": "queryCoordinatesAre0Based must be either true or false",
+  enableZeroBasedQueryInput: Joi.boolean().default(false).messages({
+    "boolean.base": "enableZeroBasedQueryInput must be either true or false",
   }),
 
   // UI configuration

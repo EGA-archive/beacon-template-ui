@@ -408,7 +408,7 @@ export default function Search({
   /**
    * Build the Genomic Query title.
    */
-  const is0Based = config.queryCoordinatesAre0Based ?? true;
+  const is0Based = config.enableZeroBasedQueryInput ?? false;
 
   const genomicCoordinateLabel = is0Based
     ? "Genomic Query (0-based)"
