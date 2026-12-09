@@ -58,7 +58,7 @@ export const queryBuilder = (params = [], entryId) => {
     includeResultsetResponses: "HIT",
     pagination: {
       skip: 0,
-      limit: 1,
+      limit: 5,
     },
     testMode: false,
     requestedGranularity: "record",
@@ -77,7 +77,7 @@ export const queryBuilder = (params = [], entryId) => {
  * PREVIOUS VERSION (kept for reference)
  * Differences from the active version above:
  *   - always sends `filters` (an empty array when no filter is selected)
- *   - pagination.limit was 100 (now 1)
+ *   - pagination.limit was 100 (now 5)
  * ---------------------------------------------------------------------------
  *
  * export const queryBuilder = (params = [], entryId) => {
