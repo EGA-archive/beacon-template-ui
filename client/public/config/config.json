@@ -66,7 +66,7 @@
     "auth": {
       "oidc": {
         "authority": "https://auth.impact-data.bsc.es/realms/impact-data",
-        "redirectUri": "https://beacon-network-test.ega-archive.org",
+        "redirectUri": "https://impact-beacon-network-demo.ega-archive.org",
         "autoSignIn": false,
         "automaticSilentRenew": true,
         "scope": "openid profile email ga4gh_passport_v1 offline_access"
