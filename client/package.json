@@ -26,7 +26,6 @@
     "@mui/material": "^7.0.1",
     "@mui/x-data-grid": "^8.14.1",
     "formik": "^2.4.6",
-    "fuse.js": "^7.1.0",
     "joi": "^17.13.3",
     "oidc-react": "^4.0.1",
     "react": "18",

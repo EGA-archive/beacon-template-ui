@@ -25,7 +25,8 @@ const entryTypeBg = "#000000";
  * - simple chips;
  * - removable chips;
  * - expandable multi-scope chips;
- * - genomic chips that can reopen the Genomic Query Builder.
+ * - genomic chips that can reopen the Genomic Query Builder;
+ * - editable chips (alphanumeric filters) that reopen their value input.
  */
 export default function FilterLabelRemovable({
   type,
@@ -36,6 +37,7 @@ export default function FilterLabelRemovable({
   scopes = [],
   onDelete,
   onClick,
+  onEdit,
   onScopeChange,
   keyValue,
   expandedKey,
@@ -62,6 +64,7 @@ export default function FilterLabelRemovable({
   const isRemovable = variant === "removable" && !isEntryTypeChip;
   const isGenomicChip = GENOMIC_SCOPES.includes(scope);
   const isMultiScopeChip = isRemovable && scopes.length > 1;
+  const isEditableChip = isRemovable && typeof onEdit === "function";
 
   /**
    * Only multi-scope chips can be expanded.
@@ -93,15 +96,19 @@ export default function FilterLabelRemovable({
   const labelToShow =
     scopes.length > 1 && scope ? `${label} | ${capitalize(scope)}` : label;
 
-  const tooltipTitle =
-    !disableTooltip && isGenomicChip
-      ? "Click the genomic query to edit it in the Genomic Query Builder."
-      : "";
+  const tooltipTitle = disableTooltip
+    ? ""
+    : isGenomicChip
+    ? "Click the genomic query to edit it in the Genomic Query Builder."
+    : isEditableChip
+    ? "Click the filter to edit its value."
+    : "";
 
   /**
    * Genomic chips reopen the Genomic Query Builder.
    * Simple chips delegate their click.
-   * Multi-scope chips toggle their scope selector.
+   * Editable chips open their value input (which also holds the scope).
+   * Other multi-scope chips toggle their scope selector.
    */
   const handleChipClick = () => {
     if (disableClick) return;
@@ -124,6 +131,11 @@ export default function FilterLabelRemovable({
 
     if (isSimple) {
       onClick?.();
+      return;
+    }
+
+    if (isEditableChip) {
+      onEdit();
       return;
     }
 

@@ -8,6 +8,7 @@ import {
   FormControl,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import CheckIcon from "@mui/icons-material/Check";
 import { useEffect, useState } from "react";
 import { useSelectedEntry } from "../context/SelectedEntryContext";
 import CommonMessage, { COMMON_MESSAGES } from "../common/CommonMessage";
@@ -15,6 +16,13 @@ import config from "../../config/runtimeConfig";
 import CancelIcon from "@mui/icons-material/Cancel";
 import { alpha } from "@mui/material/styles";
 import { lighten } from "@mui/material/styles";
+import { capitalize } from "../common/textFormatting";
+import { getSelectableScopeStyles } from "../styling/selectableScopeStyles";
+import {
+  formatAlphanumericInput,
+  isDuplicateAlphanumericFilter,
+  saveAlphanumericFilter,
+} from "./alphanumericFilterUtils";
 
 // FilterTermsExtra allows users to add a custom alphanumeric filter
 // It provides:
@@ -23,6 +31,12 @@ import { lighten } from "@mui/material/styles";
 // - a "+" button to confirm and add the filter
 // - a "x" button to delete the insertion of the filter
 // - basic validation to prevent empty submissions and duplicates
+//
+// It is also used to edit an applied alphanumeric filter: clicking its chip in
+// "Query Applied" opens this section prefilled (extraFilter.editingKey,
+// initialOperator, initialValue) and saving replaces that filter in place.
+//
+// When the filter has more than one scope, the scope is chosen here too.
 
 export default function FilterTermsExtra() {
   // Access global state and setters from context
@@ -37,7 +51,21 @@ export default function FilterTermsExtra() {
   // Local state to hold operator, input value, and error message
   const [selectedOperator, setSelectedOperator] = useState("=");
   const [selectedValue, setSelectedValue] = useState("");
+  const [selectedScope, setSelectedScope] = useState(null);
   const [error, setError] = useState("");
+
+  // True when the user is changing a filter that is already applied
+  const isEditing = Boolean(extraFilter?.editingKey);
+  const scopeOptions = extraFilter?.scopes || [];
+  const hasMultipleScopes = scopeOptions.length > 1;
+
+  // Prefill the inputs whenever a different filter is opened
+  useEffect(() => {
+    setSelectedOperator(extraFilter?.initialOperator ?? "=");
+    setSelectedValue(extraFilter?.initialValue ?? "");
+    setSelectedScope(extraFilter?.scope ?? null);
+    setError("");
+  }, [extraFilter]);
 
   const bgPrimaryLight = alpha(config.ui.colors.primary, 0.05);
   const bgPrimary = lighten(config.ui.colors.primary, 0.8);
@@ -78,16 +106,26 @@ export default function FilterTermsExtra() {
         .toString(36)
         .slice(2, 7)}`;
 
+      // Step 3. Format the operator and value as the backend expects them
+      // (LIKE and !LIKE are sent as = and ! with the value wrapped in %)
+      const {
+        operator: formattedOperator,
+        value: formattedValue,
+        operatorDisplay,
+      } = formatAlphanumericInput(selectedOperator, selectedValue);
+
       // Check if this same filter already exists
+      // (when editing, the filter being edited does not count)
       const isDuplicate =
         extraFilter.type === "alphanumeric" &&
-        prevFilters.some(
-          (f) =>
-            f.type === "alphanumeric" &&
-            f.operator === selectedOperator &&
-            f.value === selectedValue &&
-            (f.id === extraFilter.id || f.key === extraFilter.key)
-        );
+        isDuplicateAlphanumericFilter(prevFilters, {
+          id: extraFilter.id,
+          key: extraFilter.key,
+          operator: formattedOperator,
+          value: formattedValue,
+          scope: selectedScope,
+          editingKey: extraFilter.editingKey,
+        });
 
       if (isDuplicate) {
         setError(COMMON_MESSAGES.doubleFilter);
@@ -96,28 +134,7 @@ export default function FilterTermsExtra() {
         return prevFilters;
       }
 
-      // Step 3. If no duplicates, create the new filter object
-      let formattedOperator = selectedOperator;
-      let formattedValue = selectedValue;
-
-      // Handle LIKE and !LIKE
-      if (selectedOperator === "LIKE" || selectedOperator === "!LIKE") {
-        if (!selectedValue.includes("%")) {
-          formattedValue = `%${selectedValue}%`;
-        }
-
-        formattedOperator = selectedOperator === "LIKE" ? "=" : "!";
-      }
-
-      const operatorDisplay =
-        selectedOperator === "!"
-          ? "is not"
-          : selectedOperator === "LIKE"
-          ? "contains"
-          : selectedOperator === "!LIKE"
-          ? "does not contain"
-          : selectedOperator;
-
+      // Step 4. If no duplicates, create the new filter object
       const extraFilterCustom = {
         id: extraFilter.id,
         key: uniqueId,
@@ -127,17 +144,17 @@ export default function FilterTermsExtra() {
         displayValue: selectedValue,
         operator: formattedOperator,
         value: formattedValue,
-        scope: extraFilter.scope || null,
+        scope: selectedScope || null,
         scopes: extraFilter.scopes || [],
         type: extraFilter.type || "alphanumeric",
         originalKey: extraFilter.key,
-        bgColor: extraFilter.scope?.includes("genomicVariation")
+        bgColor: selectedScope?.includes("genomicVariation")
           ? "genomic"
           : undefined,
       };
 
       const newKey = `${extraFilter.id || uniqueId}-${
-        extraFilter.scope || "noScope"
+        selectedScope || "noScope"
       }`;
 
       if (extraFilter.setAddedFilters) {
@@ -157,14 +174,19 @@ export default function FilterTermsExtra() {
         });
       }
 
-      // Step 4. Reset all local inputs after successfully adding the filter
+      // Step 5. Reset all local inputs after successfully adding the filter
       setIsExtraFilterValid(true);
       extraFilter.onComplete?.();
       setExtraFilter(null);
       setSelectedOperator("=");
       setSelectedValue("");
 
-      return [...prevFilters, extraFilterCustom];
+      // Editing replaces the filter where it is; otherwise add it at the end
+      return saveAlphanumericFilter(
+        prevFilters,
+        extraFilterCustom,
+        extraFilter.editingKey
+      );
     });
   };
 
@@ -172,6 +194,7 @@ export default function FilterTermsExtra() {
   const handleCancelFilter = () => {
     setSelectedOperator("=");
     setSelectedValue("");
+    setSelectedScope(null);
     setError("");
     extraFilter?.onComplete?.();
     setExtraFilter(null);
@@ -219,7 +242,7 @@ export default function FilterTermsExtra() {
             minWidth: "80px",
           }}
         >
-          Insert value for{" "}
+          {isEditing ? "Edit value for" : "Insert value for"}{" "}
           <strong>{extraFilter?.label || extraFilter?.key || "filter"}</strong>:
         </Typography>
       </Box>
@@ -295,6 +318,38 @@ export default function FilterTermsExtra() {
         />
       </Box>
 
+      {/* Scope selector, only when the filter has more than one scope */}
+      {hasMultipleScopes && (
+        <Box
+          data-cy="extra-filter-scopes"
+          sx={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}
+        >
+          <Typography
+            sx={{
+              fontSize: "14px",
+              fontFamily: '"Open Sans", sans-serif',
+              mr: 1,
+            }}
+          >
+            Scope:
+          </Typography>
+          {scopeOptions.map((scopeOption) => {
+            const isSelected = scopeOption === selectedScope;
+
+            return (
+              <Button
+                key={scopeOption}
+                variant={isSelected ? "contained" : "outlined"}
+                onClick={() => setSelectedScope(scopeOption)}
+                sx={getSelectableScopeStyles(isSelected)}
+              >
+                {capitalize(scopeOption)}
+              </Button>
+            );
+          })}
+        </Box>
+      )}
+
       {/* Add + Cancel buttons */}
       <Box
         sx={{
@@ -309,6 +364,7 @@ export default function FilterTermsExtra() {
       >
         <Button
           data-cy="extra-filter-add"
+          aria-label={isEditing ? "Save filter" : "Add filter"}
           variant="outlined"
           onClick={handleAddFilter}
           sx={{
@@ -332,7 +388,11 @@ export default function FilterTermsExtra() {
             },
           }}
         >
-          <AddIcon fontSize="small" />
+          {isEditing ? (
+            <CheckIcon fontSize="small" />
+          ) : (
+            <AddIcon fontSize="small" />
+          )}
         </Button>
 
         <CancelIcon

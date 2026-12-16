@@ -24,7 +24,9 @@ import {
   assignDefaultScopesToTerms,
   handleFilterSelection,
   getDisplayLabelAndScope,
+  SCOPE_DISPLAY_NAMES,
 } from "../common/filteringTermsHelpers";
+import { isBlockedByPendingValue } from "../search/alphanumericFilterUtils";
 import { getSelectableScopeStyles } from "../styling/selectableScopeStyles";
 import { alpha } from "@mui/material/styles";
 import { isMolecularEffect } from "../genomic/utils/molecularEffects";
@@ -57,23 +59,15 @@ export default function FilteringTermsTable({
     extraFilter,
     setExtraFilter,
     setSelectedFilter,
+    setIsExtraFilterValid,
     selectedPathSegment: selectedEntryType,
     valueInputRef,
     filteringTermsRef,
   } = useSelectedEntry();
 
   // A mapping to make scope names more human-readable
-  const scopeAlias = {
-    individuals: "individuals",
-    individual: "individual",
-    biosamples: "biosample",
-    analyses: "analysis",
-    cohorts: "cohort",
-    datasets: "dataset",
-    g_variants: "Genomic Variation",
-    genomicVariations: "Genomic Variation",
-    genomicVariation: "Genomic Variation",
-  };
+  // (shared with the search, so what is shown is what can be searched)
+  const scopeAlias = SCOPE_DISPLAY_NAMES;
 
   // When the filtering terms or the default scope changes, this code figures out which scope should be selected by default for each filtering term, and then stores that in state.
   // This useEffect runs automatically when detects changes
@@ -228,8 +222,15 @@ export default function FilteringTermsTable({
                         <TableRow
                           // key={item.key}
                           key={term.id}
+                          data-cy="filtering-term-result-row"
                           onClick={() => {
-                            if (extraFilter && !extraFilter.value) {
+                            if (
+                              isBlockedByPendingValue({
+                                extraFilter,
+                                setExtraFilter,
+                                setIsExtraFilterValid,
+                              })
+                            ) {
                               setMessage(COMMON_MESSAGES.incompleteFilter);
 
                               setTimeout(() => {
@@ -306,7 +307,13 @@ export default function FilteringTermsTable({
                             onClick={(e) => {
                               e.stopPropagation();
 
-                              if (extraFilter && !extraFilter.value) {
+                              if (
+                                isBlockedByPendingValue({
+                                  extraFilter,
+                                  setExtraFilter,
+                                  setIsExtraFilterValid,
+                                })
+                              ) {
                                 setMessage(COMMON_MESSAGES.incompleteFilter);
                                 setTimeout(() => {
                                   setMessage(null);
@@ -321,7 +328,10 @@ export default function FilteringTermsTable({
                               }
 
                               if (item.type === "alphanumeric") {
-                                if (extraFilter?.id === item.id) {
+                                if (
+                                  extraFilter?.id === item.id &&
+                                  !extraFilter.editingKey
+                                ) {
                                   setExtraFilter(null);
                                   return;
                                 }
@@ -394,7 +404,7 @@ export default function FilteringTermsTable({
                             />
                           </TableCell>
                           {/* Column 4: Rendering Filter Types*/}
-                          <TableCell>
+                          <TableCell data-cy="filtering-term-type">
                             <HighlightedText
                               text={capitalize(item.type)}
                               searchQuery={searchQuery}

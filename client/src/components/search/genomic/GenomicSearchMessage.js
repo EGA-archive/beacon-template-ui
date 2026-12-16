@@ -1,10 +1,21 @@
 import { Box } from "@mui/material";
 import CommonMessage, { COMMON_MESSAGES } from "../../common/CommonMessage";
 
+/**
+ * Message shown under the genomic search bar.
+ *
+ * For an invalid Sequence Query it explains, from the query types enabled
+ * in config.json:
+ * - which other queries can be typed in this bar (searchBarQueryList,
+ *   e.g. "Gene ID or HGVS ID");
+ * - which queries need the Genomic Query Builder (genomicBuilderWarningList,
+ *   e.g. "range or bracket").
+ */
 export default function GenomicSearchMessage({
   message,
   hasGenomicBuilderQueries,
   genomicBuilderWarningList,
+  searchBarQueryList,
   onOpenBuilder,
 }) {
   if (!message) return null;
@@ -17,16 +28,23 @@ export default function GenomicSearchMessage({
     );
   }
   return (
-    <Box sx={{ mt: 2 }}>
+    <Box sx={{ mt: 2 }} data-cy="invalid-genomic-query-message">
       <CommonMessage
         type="warning"
         text={
           <>
             The entered value is not a valid <b>Sequence Query</b>.
+            {searchBarQueryList && (
+              <>
+                <br />
+                To search by <b>{searchBarQueryList}</b>, type it in this search
+                bar and pick it from the suggestions.
+              </>
+            )}
             {hasGenomicBuilderQueries && (
               <>
                 <br />
-                You can also use the{" "}
+                Use the{" "}
                 <span
                   onClick={onOpenBuilder}
                   style={{

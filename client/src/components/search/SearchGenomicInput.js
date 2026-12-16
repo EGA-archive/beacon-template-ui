@@ -10,8 +10,8 @@ import {
   isPossibleSequenceQuery,
   getGenomicInputExamples,
   formatQueryList,
-  GENOMIC_QUERY_BUILDER_OPTIONS,
-  STRING_QUERY_OPTIONS,
+  getBuilderOnlyQueryOptions,
+  getSearchBarQueryOptions,
 } from "./genomicSearchUtils";
 import GenomicSearchSuggestions from "./genomic/GenomicSearchSuggestions";
 import GenomicSearchInputField from "./genomic/GenomicSearchInputField";
@@ -78,14 +78,14 @@ export default function SearchGenomicInput({
   // Additional mobile rearrangement begins below 600px.
   const mobileSearchLayout = "@media (max-width:599px)";
 
-  const enabledStringQueryOptions = STRING_QUERY_OPTIONS.filter(
-    ({ configKey }) => genomicQueryTypes?.[configKey]
-  );
+  // Query types typed in this bar, and those that need the builder,
+  // both from the query types enabled in config.json
+  const enabledStringQueryOptions = getSearchBarQueryOptions(genomicQueryTypes);
 
-  const enabledBuilderQueries = GENOMIC_QUERY_BUILDER_OPTIONS.filter(
-    ({ configKey }) =>
-      genomicQueryTypes?.[configKey] &&
-      !["geneId", "hgvsQuery"].includes(configKey)
+  const enabledBuilderQueries = getBuilderOnlyQueryOptions(genomicQueryTypes);
+
+  const searchBarQueryList = formatQueryList(
+    enabledStringQueryOptions.map(({ label }) => label)
   );
 
   const genomicBuilderCtaList = formatQueryList(
@@ -246,6 +246,7 @@ export default function SearchGenomicInput({
           message={message}
           hasGenomicBuilderQueries={hasGenomicBuilderQueries}
           genomicBuilderWarningList={genomicBuilderWarningList}
+          searchBarQueryList={searchBarQueryList}
           onOpenBuilder={handleOpenGenomicQueryBuilder}
         />
       )}

@@ -24,7 +24,9 @@ import BracketRangeFields from "./sharedFields/BracketRangeFields";
  * - Render the appropriate field type depending on the input:
  *   standard text field, dropdown, Alternate Bases, Aminoacid Change,
  *   or Bracket Range.
- * - Handle selectable/inactive fields used by mutually exclusive query options.
+ * - Handle selectable fields used by mutually exclusive query options.
+ *   They always look and work as active: only the radio shows which one is
+ *   selected, and clicking or focusing a field selects it.
  * - Apply consistent styling, validation, disabled states, and descriptions.
  *
  * Dropdown options are expected as a simple array of strings.
@@ -61,14 +63,24 @@ export default function GenomicInputBox({
   // Main UI color defined in the runtime configuration.
   const primaryDarkColor = config.ui.colors.darkPrimary;
 
-  // Selectable fields are disabled until they become the active option.
-  const isDisabled = (isSelectable && !isSelected) || disabled;
+  // Only fields made unavailable by the query logic are disabled.
+  // Selectable fields stay usable when not selected.
+  const isDisabled = disabled;
 
   // Differentiate between:
   // - unavailable fields disabled by query logic
   // - selectable fields that are simply not currently selected
   const isUnavailable = disabled;
   const isInactiveSelectable = isSelectable && !isSelected && !disabled;
+  const isHoverable = isSelectable && !disabled;
+
+  // Using a field that is not selected selects it, so the values the user
+  // enters are the ones sent with the query.
+  const selectIfInactive = () => {
+    if (isInactiveSelectable) {
+      onSelect();
+    }
+  };
 
   /**
    * Renders the appropriate input depending on the field type.
@@ -82,7 +94,7 @@ export default function GenomicInputBox({
           meta={meta}
           helpers={helpers}
           isDisabled={isDisabled}
-          isInactiveSelectable={isInactiveSelectable}
+          isInactiveSelectable={false}
           isUnavailable={isUnavailable}
           customRefLabel={customRefLabel}
           customAltLabel={customAltLabel}
@@ -99,7 +111,7 @@ export default function GenomicInputBox({
       return (
         <AminoAcidChangeFields
           isDisabled={isDisabled}
-          isInactiveSelectable={isInactiveSelectable}
+          isInactiveSelectable={false}
           isUnavailable={isUnavailable}
         />
       );
@@ -190,35 +202,26 @@ export default function GenomicInputBox({
       sx={{
         height: "auto",
         border: `${required ? 2 : 1}px solid ${
-          isUnavailable
-            ? "#E0E0E0"
-            : isInactiveSelectable
-            ? "#BDBDBD"
-            : primaryDarkColor
+          isUnavailable ? "#E0E0E0" : primaryDarkColor
         }`,
         borderRadius: "10px",
         padding: "12px",
-        backgroundColor: isUnavailable
-          ? "#F5F5F5"
-          : isInactiveSelectable
-          ? "#FAFAFA"
-          : "white",
+        backgroundColor: isUnavailable ? "#F5F5F5" : "white",
         opacity: isUnavailable ? 0.4 : 1,
         cursor: isInactiveSelectable ? "pointer" : "default",
         transition: "all 0.2s ease",
-        "&:hover": isInactiveSelectable
+        // Selectable fields get a thicker border on hover. The padding
+        // shrinks by the same 1px so the content does not move.
+        "&:hover": isHoverable
           ? {
-              borderColor: primaryDarkColor,
-              backgroundColor: "#fff",
+              borderWidth: "2px",
+              padding: "11px",
             }
           : {},
         ...(containerSx || {}),
       }}
-      onClick={() => {
-        if (isInactiveSelectable) {
-          onSelect();
-        }
-      }}
+      onClick={selectIfInactive}
+      onFocusCapture={selectIfInactive}
     >
       {/* Field title and selectable-state control */}
       <FieldHeader
@@ -227,16 +230,13 @@ export default function GenomicInputBox({
         isSelectable={isSelectable}
         isSelected={isSelected}
         onSelect={onSelect}
-        isInactiveSelectable={isInactiveSelectable}
+        isInactiveSelectable={false}
         isUnavailable={isUnavailable}
       />
 
       {/* Optional helper description */}
       {description && (
-        <FieldLabel
-          isInactiveSelectable={isInactiveSelectable}
-          isUnavailable={isUnavailable}
-        >
+        <FieldLabel isInactiveSelectable={false} isUnavailable={isUnavailable}>
           {description}
         </FieldLabel>
       )}

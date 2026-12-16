@@ -5,6 +5,9 @@
 // It validates that all expected table headers are visible in the UI.
 // It fetches filtering terms from the backend and confirms that every backend term appears in the UI table.
 // It also navigates through paginated results to ensure nothing is missing across all pages.
+// The keyword search tests check that the search finds every term containing
+// the words typed (in ID, label, type or scopes), whatever their length,
+// and nothing else.
 
 describe("All Filtering Terms behavior and backend consistency", () => {
   let config;
@@ -133,9 +136,12 @@ describe("All Filtering Terms behavior and backend consistency", () => {
           .clear()
           .type(searchTerm, { delay: 20 });
 
-        // All visible IDs should match the search query
-        cy.get('[data-cy="filtering-term-id"]').each(($id) => {
-          expect($id.text().trim()).to.include(searchTerm);
+        // Every visible row should contain the search query
+        // (in its ID, label, type or scopes)
+        cy.get('[data-cy="filtering-term-result-row"]').each(($row) => {
+          expect($row.text().toLowerCase()).to.include(
+            searchTerm.toLowerCase()
+          );
         });
       })
       .then(() => {
@@ -229,6 +235,184 @@ describe("All Filtering Terms behavior and backend consistency", () => {
       if (!found) {
         cy.log("No multi-scope filtering term found.");
       }
+    });
+  });
+  describe("keyword search", () => {
+    let backendTerms = [];
+
+    const SEARCH_INPUT = "input[placeholder='Search Filtering Terms']";
+    const NO_MATCH = "No match found. Try another filter.";
+
+    const escapeRegExp = (text) =>
+      text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    // Everything the search looks at for a term, in lowercase
+    const termText = (term) =>
+      [term.id, term.label, term.type, ...(term.scopes || [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+    const openTable = () => {
+      cy.contains("button", "All Filtering Terms").click({ force: true });
+      cy.get('[data-cy="filtering-term-id"]', { timeout: 10000 }).should(
+        "have.length.greaterThan",
+        0
+      );
+    };
+
+    const search = (query) => {
+      cy.get(SEARCH_INPUT).clear().type(query, {
+        delay: 0,
+        parseSpecialCharSequences: false,
+      });
+    };
+
+    // Total number of results, from the "1–5 of N" pagination label
+    const resultCount = () =>
+      cy
+        .get(".MuiTablePagination-displayedRows")
+        .invoke("text")
+        .then((text) => Number(text.split("of").pop().replace(/\D/g, "")));
+
+    // Every visible row contains every word of the search
+    const expectRowsToContain = (query) => {
+      const words = query.toLowerCase().split(/\s+/);
+
+      cy.get('[data-cy="filtering-term-result-row"]')
+        .should("have.length.greaterThan", 0)
+        .each(($row) => {
+          const rowText = $row.text().toLowerCase();
+          words.forEach((word) => expect(rowText).to.include(word));
+        });
+    };
+
+    // A term whose label has a long word (5+ letters) that is not its first
+    const findLongWordInLabel = () => {
+      for (const term of backendTerms) {
+        const words = (term.label || "").split(/[^A-Za-z]+/).filter(Boolean);
+        const word = words.slice(1).find((w) => w.length >= 5);
+        if (word) return { term, word };
+      }
+      return null;
+    };
+
+    before(() => {
+      cy.request("/config/config.json").then(({ body }) =>
+        cy
+          .request(`${body.apiUrl}/filtering_terms?limit=0`)
+          .then((res) => {
+            backendTerms = res.body?.response?.filteringTerms || [];
+          })
+      );
+    });
+
+    beforeEach(() => {
+      openTable();
+    });
+
+    it("finds terms by their full type, not only its first letters", () => {
+      const types = [
+        ...new Set(backendTerms.map((term) => term.type).filter(Boolean)),
+      ];
+      expect(types.length, "filtering term types").to.be.greaterThan(0);
+
+      types.forEach((type) => {
+        const termsOfType = backendTerms.filter((term) => term.type === type);
+
+        // e.g. "Ont" and "Ontology", "Alp" and "Alphanumeric"
+        [type.slice(0, 3), type].forEach((query) => {
+          search(query);
+
+          cy.contains(NO_MATCH).should("not.exist");
+          expectRowsToContain(query);
+          resultCount().should("be.at.least", termsOfType.length);
+        });
+      });
+    });
+
+    it("finds a long word further into a label", function () {
+      const found = findLongWordInLabel();
+      if (!found) this.skip();
+
+      const { term, word } = found;
+      const expectedCount = backendTerms.filter((t) =>
+        termText(t).includes(word.toLowerCase())
+      ).length;
+
+      search(word);
+
+      cy.contains(NO_MATCH).should("not.exist");
+      expectRowsToContain(word);
+      resultCount().should("eq", expectedCount);
+
+      // Together with the term's ID, the term itself is listed
+      search(`${word} ${term.id}`);
+      cy.contains(
+        '[data-cy="filtering-term-id"]',
+        new RegExp(`^${escapeRegExp(term.id)}$`)
+      ).should("be.visible");
+    });
+
+    it("finds a term by its full label", () => {
+      const term = backendTerms.find((t) => (t.label || "").length > 10);
+      expect(term, "a filtering term with a label").to.exist;
+
+      search(term.label);
+
+      cy.contains(NO_MATCH).should("not.exist");
+      cy.contains(
+        '[data-cy="filtering-term-id"]',
+        new RegExp(`^${escapeRegExp(term.id)}$`)
+      ).should("be.visible");
+    });
+
+    it("returns only exact matches, not similar words", function () {
+      const found = findLongWordInLabel();
+      if (!found) this.skip();
+
+      // Change one letter of a real word so that no term contains it
+      const { word } = found;
+      const middle = Math.floor(word.length / 2);
+      const misspelled = ["q", "x", "z", "j"]
+        .filter((letter) => letter !== word[middle].toLowerCase())
+        .map(
+          (letter) => word.slice(0, middle) + letter + word.slice(middle + 1)
+        )
+        .find(
+          (candidate) =>
+            !backendTerms.some((t) =>
+              termText(t).includes(candidate.toLowerCase())
+            )
+        );
+
+      if (!misspelled) this.skip();
+
+      search(misspelled);
+
+      cy.contains(NO_MATCH).should("be.visible");
+      cy.get('[data-cy="filtering-term-result-row"]').should("not.exist");
+    });
+
+    it("goes back to the first page when the search changes", function () {
+      cy.get('button[aria-label="Go to next page"]').then(($next) => {
+        if ($next.is(":disabled")) this.skip();
+      });
+
+      cy.get('button[aria-label="Go to next page"]').click();
+      cy.get(".MuiTablePagination-displayedRows").should(
+        "not.contain",
+        "1–"
+      );
+
+      const term = backendTerms[0];
+      search(term.id);
+
+      cy.get(".MuiTablePagination-displayedRows").should("contain", "1–");
+      cy.contains(
+        '[data-cy="filtering-term-id"]',
+        new RegExp(`^${escapeRegExp(term.id)}$`)
+      ).should("be.visible");
     });
   });
 });

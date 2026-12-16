@@ -16,8 +16,10 @@ export const COMMON_MESSAGES = {
   singleGenomicQuery: "Only one genomic query can be added at a time.",
   incompleteFilter:
     "Please fill in the current filter value before adding a new one.",
-  invalidGenomicQuery:
-    "This search bar only supports single nucleotide variants (SNVs/SNPs). To search by gene, range, bracket or HGVS queries, use the Genomic Query Builder (link).",
+  // Shown in full by GenomicSearchMessage, which adds the query types that
+  // can be typed in the search bar or need the Genomic Query Builder,
+  // built from the query types enabled in config.json.
+  invalidGenomicQuery: "The entered value is not a valid Sequence Query.",
   invalidFormat:
     "Unrecognized genomic query format. Please use 22-16050528-C-A or 22:16050528C>A",
 };

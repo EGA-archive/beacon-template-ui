@@ -206,6 +206,28 @@ export const STRING_QUERY_OPTIONS = [
   },
 ];
 
+const isStringQueryType = (configKey) =>
+  STRING_QUERY_OPTIONS.some((option) => option.configKey === configKey);
+
+/**
+ * Query types, besides Sequence Queries, that can be typed in the genomic
+ * search bar (e.g. Gene ID, HGVS ID), as enabled in config.json.
+ */
+export const getSearchBarQueryOptions = (genomicQueryTypes) =>
+  STRING_QUERY_OPTIONS.filter(
+    ({ configKey }) => genomicQueryTypes?.[configKey]
+  );
+
+/**
+ * Query types that can only be made in the Genomic Query Builder
+ * (e.g. range, bracket), as enabled in config.json.
+ */
+export const getBuilderOnlyQueryOptions = (genomicQueryTypes) =>
+  GENOMIC_QUERY_BUILDER_OPTIONS.filter(
+    ({ configKey }) =>
+      genomicQueryTypes?.[configKey] && !isStringQueryType(configKey)
+  );
+
 export const getGenomicInputExamples = (example) => {
   if (!example) return [];
 

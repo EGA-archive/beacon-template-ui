@@ -25,6 +25,7 @@ import {
   handleFilterSelection,
   getDisplayLabelAndScope,
 } from "../common/filteringTermsHelpers";
+import { isBlockedByPendingValue } from "../search/alphanumericFilterUtils";
 
 const FilteringTermsDropdownResults = ({ searchInput, onCloseDropdown }) => {
   // Access setters from global context to update filters
@@ -32,6 +33,7 @@ const FilteringTermsDropdownResults = ({ searchInput, onCloseDropdown }) => {
     extraFilter,
     setExtraFilter,
     setSelectedFilter,
+    setIsExtraFilterValid,
     selectedPathSegment: selectedEntryType,
   } = useSelectedEntry();
 
@@ -143,7 +145,13 @@ const FilteringTermsDropdownResults = ({ searchInput, onCloseDropdown }) => {
                 <ListItem
                   key={item.key}
                   onClick={() => {
-                    if (extraFilter && !extraFilter.value) {
+                    if (
+                      isBlockedByPendingValue({
+                        extraFilter,
+                        setExtraFilter,
+                        setIsExtraFilterValid,
+                      })
+                    ) {
                       setMessage(COMMON_MESSAGES.incompleteFilter);
                       setTimeout(() => {
                         setMessage(null);

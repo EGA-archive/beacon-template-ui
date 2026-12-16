@@ -13,6 +13,7 @@ import CommonMessage, {
   COMMON_MESSAGES,
 } from "../../components/common/CommonMessage";
 import { getDisplayLabelAndScope } from "../common/filteringTermsHelpers";
+import { isBlockedByPendingValue } from "../search/alphanumericFilterUtils";
 import FilterLabelRemovable from "../styling/FilterLabelRemovable";
 
 export default function CommonFilters() {
@@ -26,6 +27,7 @@ export default function CommonFilters() {
     setSelectedFilter,
     hasSearchResults,
     setQueryDirty,
+    setIsExtraFilterValid,
   } = useSelectedEntry();
 
   const getValidLabels = (topic) =>
@@ -65,7 +67,13 @@ export default function CommonFilters() {
       setQueryDirty(true);
     }
 
-    if (extraFilter && !extraFilter.value) {
+    if (
+      isBlockedByPendingValue({
+        extraFilter,
+        setExtraFilter,
+        setIsExtraFilterValid,
+      })
+    ) {
       setMessage(COMMON_MESSAGES.incompleteFilter);
       setTimeout(() => {
         setMessage(null);

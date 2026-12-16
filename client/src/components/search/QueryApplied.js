@@ -15,13 +15,25 @@ export default function QueryApplied({ variant }) {
     setQueryDirty,
     selectedPathSegment,
     entryTypes,
+    extraFilter,
+    setExtraFilter,
+    setIsExtraFilterValid,
   } = useSelectedEntry();
 
   // Get the primary color from config file
   const primaryDarkColor = config.ui.colors.darkPrimary;
 
+  // Close the value input if it is editing a filter that gets removed
+  const closeEditFor = (shouldClose) => {
+    if (extraFilter?.editingKey && shouldClose(extraFilter.editingKey)) {
+      setExtraFilter(null);
+      setIsExtraFilterValid(true);
+    }
+  };
+
   // Function to remove one specific filter
   const handleFilterRemove = (item) => {
+    closeEditFor((editingKey) => editingKey === item.key);
     setSelectedFilter((prevFilters) =>
       prevFilters.filter(
         (filter) => !(filter.key === item.key && filter.scope === item.scope)
@@ -33,6 +45,7 @@ export default function QueryApplied({ variant }) {
   // This clear all filters except for the Result Type (also called Entry Type one)
   const handleClearAll = () => {
     if (hasOnlyEntryTypeFilter) return;
+    closeEditFor(() => true);
     setSelectedFilter([]);
     setQueryDirty(true);
   };
@@ -66,6 +79,7 @@ export default function QueryApplied({ variant }) {
 
   return (
     <Box
+      data-cy="query-applied"
       sx={{
         display: "block",
         backgroundColor: "white",

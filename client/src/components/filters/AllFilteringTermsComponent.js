@@ -96,10 +96,19 @@ export default function AllFilteringTermsComponent({
     if (searchQuery.trim() === "") {
       setFilteredTerms(allTerms);
     } else {
-      const results = searchFilteringTerms(allTerms, searchQuery);
+      // Search every column the table highlights: ID, label, type and scopes
+      const results = searchFilteringTerms(allTerms, searchQuery, {
+        includeTypeAndScopes: true,
+      });
       setFilteredTerms(results);
     }
   }, [searchQuery, filteringTerms]);
+
+  // A new search starts from the first page, otherwise a user on a later
+  // page could see an empty table even though there are results
+  useEffect(() => {
+    setPage(0);
+  }, [searchQuery]);
 
   // Hide the entire section when the user closes it
   // if (!isFilteringTermsOpen) return null;

@@ -6,6 +6,7 @@ import changequerySvg from "../../assets/logos/change-query.svg";
 import CommonMessage, {
   COMMON_MESSAGES,
 } from "../../components/common/CommonMessage";
+import { buildAlphanumericEditFilter } from "./alphanumericFilterUtils";
 
 export default function QueryAppliedItems({
   handleFilterRemove,
@@ -23,6 +24,8 @@ export default function QueryAppliedItems({
     hasSearchResults,
     setQueryDirty,
     queryDirty,
+    extraFilter,
+    setExtraFilter,
   } = useSelectedEntry();
 
   // Track which label is expanded (if any)
@@ -64,6 +67,18 @@ export default function QueryAppliedItems({
     );
 
     setExpandedKey(null);
+  };
+
+  // Reopen the value input for an applied alphanumeric filter,
+  // prefilled with its current operator and value.
+  const handleAlphanumericEdit = (filter) => {
+    // Already editing this filter: keep what the user has typed so far
+    if (extraFilter?.editingKey === filter.key) return;
+
+    // Close any value input that was still open
+    extraFilter?.onComplete?.();
+
+    setExtraFilter(buildAlphanumericEditFilter(filter));
   };
 
   useEffect(() => {
@@ -148,6 +163,11 @@ export default function QueryAppliedItems({
                 handleFilterRemove(filter);
               }}
               onScopeChange={handleScopeChange}
+              onEdit={
+                filter.type === "alphanumeric" && variant === "removable"
+                  ? () => handleAlphanumericEdit(filter)
+                  : undefined
+              }
               bgColor={filter.bgColor || "common"}
               expandedKey={expandedKey}
               setExpandedKey={setExpandedKey}
